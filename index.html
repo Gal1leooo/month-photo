@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Sblocca il ricordo</title>
+  <!-- Libreria Mappa (Leaflet) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
       --bg: #0c0c0e;
@@ -37,89 +39,113 @@
 
     .container {
       width: 100%;
-      max-width: 400px;
+      max-width: 420px;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 24px;
-      padding: 32px 24px;
+      padding: 28px 22px;
       text-align: center;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
       transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .badge {
       display: inline-block;
-      font-size: 0.75rem;
+      font-size: 0.72rem;
       font-weight: 600;
       letter-spacing: 0.08em;
       text-transform: uppercase;
       color: var(--muted);
       border: 1px solid var(--border);
-      padding: 6px 12px;
+      padding: 5px 12px;
       border-radius: 99px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     h1 {
-      font-size: 1.5rem;
+      font-size: 1.45rem;
       font-weight: 700;
       letter-spacing: -0.02em;
       margin-bottom: 8px;
     }
 
     p.subtitle {
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       color: var(--muted);
-      line-height: 1.4;
-      margin-bottom: 28px;
+      line-height: 1.45;
+      margin-bottom: 24px;
     }
 
-    .selectors {
+    /* INPUT E SELETTORI */
+    .selectors-3 {
       display: grid;
-      grid-template-columns: 1.4fr 1fr;
-      gap: 12px;
+      grid-template-columns: 0.8fr 1.3fr 1fr;
+      gap: 8px;
       margin-bottom: 16px;
     }
 
-    select {
+    select, input[type="text"] {
       width: 100%;
       appearance: none;
       background-color: var(--bg);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 16px;
+      padding: 14px 12px;
       font-size: 16px;
       font-weight: 500;
-      cursor: pointer;
       outline: none;
       transition: border-color 0.2s;
-      background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8e98' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
-      background-repeat: no-repeat;
-      background-position: right 14px center;
-      background-size: 16px;
     }
 
-    select:focus {
+    select {
+      cursor: pointer;
+      padding-right: 28px;
+      background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8e98' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      background-size: 14px;
+    }
+
+    input[type="text"] {
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    select:focus, input[type="text"]:focus {
       border-color: var(--accent);
     }
 
-    button {
+    button.primary-btn {
       width: 100%;
       background-color: var(--accent);
       color: var(--accent-text);
       border: none;
       border-radius: 14px;
-      padding: 16px;
+      padding: 15px;
       font-size: 1rem;
       font-weight: 600;
       cursor: pointer;
       transition: transform 0.15s ease, opacity 0.2s ease;
     }
 
-    button:active {
+    button.primary-btn:active {
       transform: scale(0.98);
       opacity: 0.9;
+    }
+
+    button.secondary-btn {
+      width: 100%;
+      background-color: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      cursor: pointer;
+      margin-top: 12px;
+      user-select: none;
     }
 
     #feedback {
@@ -128,7 +154,6 @@
       font-weight: 500;
       min-height: 20px;
       color: var(--error);
-      transition: opacity 0.2s;
     }
 
     @keyframes shake {
@@ -137,63 +162,134 @@
       50% { transform: translateX(6px); }
       75% { transform: translateX(-4px); }
     }
+    .shake { animation: shake 0.35s ease-in-out; }
 
-    .shake {
-      animation: shake 0.35s ease-in-out;
-    }
-
-    #photo-reveal {
-      display: none;
-      margin-top: 8px;
-      animation: fadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(12px) scale(0.98); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-
-    .photo-wrapper {
+    /* MODALITÀ SCRATCH (GRATTA E VINCI) */
+    .scratch-container {
+      position: relative;
+      width: 100%;
       border-radius: 16px;
       overflow: hidden;
       border: 1px solid var(--border);
-      margin-bottom: 16px;
       background: var(--bg);
+      touch-action: none; /* Impedisce lo scroll della pagina mentre gratti */
+      user-select: none;
     }
 
-    .photo-wrapper img {
+    .scratch-container img {
       width: 100%;
       height: auto;
       display: block;
+      pointer-events: none;
     }
 
-    .caption {
+    #scratch-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      transition: opacity 0.6s ease;
+    }
+
+    /* MODALITÀ POLAROID */
+    .polaroid-frame {
+      background: #f4f4f0;
+      padding: 14px 14px 42px 14px;
+      border-radius: 6px;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.6);
+      margin-bottom: 16px;
+    }
+
+    .polaroid-inner {
+      position: relative;
+      background: #141414;
+      overflow: hidden;
+      aspect-ratio: 4 / 5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .polaroid-inner img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      filter: brightness(0.1) contrast(1.4) blur(8px);
+      transition: opacity 0.2s linear, filter 0.2s linear;
+    }
+
+    .progress-bar-bg {
+      width: 100%;
+      height: 6px;
+      background: var(--bg);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 12px;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--success);
+      transition: width 0.15s ease;
+    }
+
+    /* MODALITÀ MAPPA */
+    #map {
+      height: 300px;
+      width: 100%;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+      z-index: 1;
+    }
+
+    /* RIVELAZIONE FINALE */
+    .caption-box {
+      display: none;
+      margin-top: 16px;
+      animation: fadeIn 0.5s ease forwards;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .caption-box span {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--success);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 4px;
+    }
+
+    .caption-box p {
       font-size: 0.95rem;
       color: var(--text);
       line-height: 1.5;
     }
 
-    .caption span {
-      display: block;
-      font-size: 0.8rem;
-      color: var(--success);
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      margin-bottom: 4px;
-    }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
 
   <div class="container" id="card">
-    <div id="lock-screen">
-      <div class="badge" id="badge-label">Archivio Bloccato</div>
-      <h1>Quando è successo?</h1>
-      <p class="subtitle" id="indizio-testo">Seleziona il mese e l'anno esatti in cui è stata scattata questa foto per sbloccarla.</p>
+    <div class="badge" id="badge-label">Archivio Bloccato</div>
+    <h1 id="titolo-schermata">Sblocca il ricordo</h1>
+    <p class="subtitle" id="indizio-testo"></p>
 
-      <div class="selectors">
-        <select id="mese" aria-label="Seleziona mese">
+    <!-- 1. VIEW: DATA PRECISA (GIORNO + MESE + ANNO) -->
+    <div id="view-data" class="hidden">
+      <div class="selectors-3">
+        <select id="giorno" aria-label="Giorno"></select>
+        <select id="mese" aria-label="Mese">
           <option value="gennaio">Gennaio</option>
           <option value="febbraio">Febbraio</option>
           <option value="marzo">Marzo</option>
@@ -207,8 +303,7 @@
           <option value="novembre">Novembre</option>
           <option value="dicembre">Dicembre</option>
         </select>
-
-        <select id="anno" aria-label="Seleziona anno">
+        <select id="anno" aria-label="Anno">
           <option value="2022">2022</option>
           <option value="2023">2023</option>
           <option value="2024">2024</option>
@@ -216,80 +311,369 @@
           <option value="2026" selected>2026</option>
         </select>
       </div>
-
-      <button onclick="controllaData()">Conferma</button>
-      <div id="feedback"></div>
+      <button class="primary-btn" onclick="verificaData()">Conferma data</button>
     </div>
 
-    <div id="photo-reveal">
-      <div class="photo-wrapper">
-        <img id="foto-target" src="" alt="Ricordo sbloccato">
+    <!-- 2. VIEW: PAROLA CHIAVE -->
+    <div id="view-password" class="hidden">
+      <input type="text" id="input-password" placeholder="Scrivi la parola chiave..." autocomplete="off">
+      <button class="primary-btn" onclick="verificaPassword()">Sblocca</button>
+    </div>
+
+    <!-- 3. VIEW: SCRATCH (GRATTA E VINCI) -->
+    <div id="view-scratch" class="hidden">
+      <div class="scratch-container" id="scratch-box">
+        <img id="scratch-img" src="" alt="Ricordo">
+        <canvas id="scratch-canvas"></canvas>
       </div>
-      <div class="caption">
-        <span>Ricordo Sbloccato</span>
-        <p id="didascalia-testo"></p>
+    </div>
+
+    <!-- 4. VIEW: POLAROID DA SCUOTERE -->
+    <div id="view-polaroid" class="hidden">
+      <div class="polaroid-frame">
+        <div class="polaroid-inner">
+          <img id="polaroid-img" src="" alt="Polaroid">
+        </div>
       </div>
+      <button class="primary-btn" id="btn-sensore" onclick="attivaSensoreScuotimento()">Attiva sensore e scuoti il telefono</button>
+      <div class="progress-bar-bg"><div class="progress-bar-fill" id="polaroid-progress"></div></div>
+      <button class="secondary-btn" id="btn-hold" ontouchstart="iniziaHold()" ontouchend="fermaHold()" onmousedown="iniziaHold()" onmouseup="fermaHold()">Oppure tieni premuto qui per sviluppare</button>
+    </div>
+
+    <!-- 5. VIEW: MAPPA INTERATTIVA -->
+    <div id="view-mappa" class="hidden">
+      <div id="map"></div>
+      <button class="primary-btn" onclick="verificaMappa()">Conferma posizione</button>
+    </div>
+
+    <!-- FEEDBACK ERRORE / DISTANZA -->
+    <div id="feedback"></div>
+
+    <!-- FOTO SBLOCCATA (Per Data, Password e Mappa) -->
+    <div id="standard-reveal" class="hidden" style="margin-top: 10px;">
+      <div style="border-radius: 16px; overflow: hidden; border: 1px solid var(--border);">
+        <img id="standard-img" src="" alt="Ricordo sbloccato" style="width: 100%; display: block;">
+      </div>
+    </div>
+
+    <!-- DIDASCALIA FINALE COMUNE A TUTTE LE MODALITÀ -->
+    <div class="caption-box" id="caption-box">
+      <span>Ricordo Sbloccato</span>
+      <p id="didascalia-testo"></p>
     </div>
   </div>
 
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
     // =========================================================================
-    // ARCHIVIO DEI RICORDI: Aggiungi qui tutti i blocchi che vuoi ("1", "2", ecc.)
+    // CONFIGURAZIONE DEI GIORNI: Modifica e aggiungi qui tutti i tuoi link (?g=1, ?g=2...)
     // =========================================================================
     const ARCHIVIO = {
-      "1": {
+      // ESEMPIO 1: PAROLA CHIAVE
+      "2": {
+        tipo: "password",
+        parolaChiave: "filastroccapergrandi", // Non importa se la scrive maiuscola o minuscola
+        foto: "foto2.png",
+        titolo: "Parola d'ordine",
+        indizio: "Inserisci il titolo della canzone senza spazi",
+        didascalia: "Il riuscire a condividere con così tanta facilità, sentirmi così ascoltato e trovare un confronto così sano con te su questi temi è una delle cose di cui sono più felice della nostra relazione."
+      },
+
+      // ESEMPIO 2: DATA
+      "4": {
+        tipo: "data",
+        giorno: "18",
         mese: "aprile",
         anno: "2025",
-        foto: "foto1.png",
+        foto: "foto4.png",
+        titolo: "Quando è successo?",
         indizio: "Un po' di contesto per aiutarti: avevamo fatto la gita alla Reggia di Caserta.",
         didascalia: "Sii gita super romantica e dormita in treno memorabile"
       },
-      "2": {
-        mese: "ottobre",
-        anno: "2026",
-        foto: "foto2.jpg",
-        indizio: "Seleziona il mese e l'anno esatti in cui è stata scattata questa foto.",
-        didascalia: "Memoria di ferro! Qui stavamo morendo dal ridere."
-      },
-      "3": {
-        mese: "maggio",
-        anno: "2025",
+
+      // ESEMPIO 3: SCRATCH (GRATTA E VINCI)
+      "5": {
+        tipo: "scratch",
         foto: "foto3.jpg",
-        indizio: "Indizio: prima volta in quel posto.",
-        didascalia: "Preso! E chi se lo scorda."
+        titolo: "Gratta lo schermo",
+        indizio: "Passa il dito sulla patina argentata per scoprire la foto di oggi.",
+        didascalia: "Sorpresa! Ecco uno dei miei scatti preferiti."
+      },
+
+      // ESEMPIO 4: POLAROID DA SCUOTERE
+      "6": {
+        tipo: "polaroid",
+        foto: "foto4.jpg",
+        titolo: "Sviluppa la Polaroid",
+        indizio: "La pellicola è ancora nera: scuoti il telefono (o tieni premuto il tasto sotto) per farla emergere.",
+        didascalia: "Sviluppo completato! Guarda che faccia avevi."
+      },
+
+      // ESEMPIO 5: MAPPA INTERATTIVA
+      "7": {
+        tipo: "mappa",
+        lat: 40.5839,       // Latitudine esatta (es. Monte San Costanzo)
+        lon: 14.3375,       // Longitudine esatta
+        raggioMetri: 600,   // Tolleranza in metri (600m)
+        centroMappa: [40.62, 14.38], // Punto iniziale dove si apre la mappa
+        zoomMappa: 11,      // Livello di zoom iniziale
+        foto: "foto5.jpg",
+        titolo: "Dove eravamo?",
+        indizio: "Tocca sulla mappa il punto esatto in cui abbiamo scattato questa foto.",
+        didascalia: "Preso al volo! Era proprio lì."
       }
     };
 
-    // Legge il parametro "?g=..." dall'URL (default "1" se non specificato)
+    // =========================================================================
+    // MOTORE DELL'APPLICAZIONE (Non serve modificare nulla da qui in poi)
+    // =========================================================================
     const params = new URLSearchParams(window.location.search);
     const idRicordo = params.get('g') || "1";
-    const ricordoCorrente = ARCHIVIO[idRicordo] || ARCHIVIO["1"];
+    const item = ARCHIVIO[idRicordo] || ARCHIVIO["1"];
 
-    // Imposta l'indizio personalizzato nella schermata di blocco
-    if (ricordoCorrente.indizio) {
-      document.getElementById('indizio-testo').innerText = ricordoCorrente.indizio;
+    // Popola i giorni da 1 a 31
+    const selectGiorno = document.getElementById('giorno');
+    for (let i = 1; i <= 31; i++) {
+      const opt = document.createElement('option');
+      opt.value = String(i);
+      opt.innerText = i;
+      selectGiorno.appendChild(opt);
     }
 
-    function controllaData() {
-      const meseScelto = document.getElementById('mese').value;
-      const annoScelto = document.getElementById('anno').value;
-      const feedback = document.getElementById('feedback');
-      const card = document.getElementById('card');
+    // Imposta testi iniziali
+    document.getElementById('titolo-schermata').innerText = item.titolo || "Sblocca il ricordo";
+    document.getElementById('indizio-testo').innerText = item.indizio || "";
+    document.getElementById('didascalia-testo').innerText = item.didascalia || "";
 
-      if (meseScelto === ricordoCorrente.mese && annoScelto === ricordoCorrente.anno) {
-        // Carica la foto solo nel momento esatto in cui la data viene indovinata
-        document.getElementById('foto-target').src = ricordoCorrente.foto;
-        document.getElementById('didascalia-testo').innerText = ricordoCorrente.didascalia;
-        
-        document.getElementById('lock-screen').style.display = 'none';
-        document.getElementById('photo-reveal').style.display = 'block';
+    // Pre-caricamento silenzioso immagine
+    const imgPreload = new Image();
+    imgPreload.src = item.foto;
+
+    function erroreFeedback(testo) {
+      const fb = document.getElementById('feedback');
+      const card = document.getElementById('card');
+      fb.style.color = "var(--error)";
+      fb.innerText = testo;
+      card.classList.remove('shake');
+      void card.offsetWidth;
+      card.classList.add('shake');
+      if (navigator.vibrate) navigator.vibrate(50);
+    }
+
+    function mostraRivelazioneStandard() {
+      document.getElementById('feedback').innerText = "";
+      document.getElementById('badge-label').innerText = "Sbloccato";
+      document.getElementById('badge-label').style.color = "var(--success)";
+      document.getElementById('badge-label').style.borderColor = "var(--success)";
+      document.getElementById('view-' + item.tipo).classList.add('hidden');
+      document.getElementById('standard-img').src = item.foto;
+      document.getElementById('standard-reveal').classList.remove('hidden');
+      document.getElementById('caption-box').style.display = 'block';
+    }
+
+    // --- 1. LOGICA DATA ---
+    if (item.tipo === "data") {
+      document.getElementById('view-data').classList.remove('hidden');
+    }
+    function verificaData() {
+      const g = document.getElementById('giorno').value;
+      const m = document.getElementById('mese').value;
+      const a = document.getElementById('anno').value;
+      if (g === String(item.giorno) && m === item.mese.toLowerCase() && a === String(item.anno)) {
+        mostraRivelazioneStandard();
       } else {
-        feedback.innerText = "Data sbagliata. Riprova!";
-        card.classList.remove('shake');
-        void card.offsetWidth;
-        card.classList.add('shake');
-        
-        if (navigator.vibrate) navigator.vibrate(50);
+        erroreFeedback("Data sbagliata! Riprova.");
+      }
+    }
+
+    // --- 2. LOGICA PASSWORD ---
+    if (item.tipo === "password") {
+      document.getElementById('view-password').classList.remove('hidden');
+    }
+    function verificaPassword() {
+      const val = document.getElementById('input-password').value.trim().toLowerCase();
+      if (val === item.parolaChiave.trim().toLowerCase()) {
+        mostraRivelazioneStandard();
+      } else {
+        erroreFeedback("Parola chiave errata. Riprova!");
+      }
+    }
+
+    // --- 3. LOGICA SCRATCH (GRATTA E VINCI) ---
+    if (item.tipo === "scratch") {
+      document.getElementById('view-scratch').classList.remove('hidden');
+      const img = document.getElementById('scratch-img');
+      const canvas = document.getElementById('scratch-canvas');
+      const ctx = canvas.getContext('2d');
+      img.src = item.foto;
+
+      img.onload = () => {
+        canvas.width = img.offsetWidth;
+        canvas.height = img.offsetHeight;
+
+        // Disegna la patina argentata metallizzata
+        const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+        grad.addColorStop(0, '#9ca3af');
+        grad.addColorStop(0.5, '#d1d5db');
+        grad.addColorStop(1, '#6b7280');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Testo invito sulla patina
+        ctx.fillStyle = '#1f2937';
+        ctx.font = 'bold 18px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('GRATTA QUI', canvas.width / 2, canvas.height / 2);
+
+        let isDrawing = false;
+        let rivelato = false;
+
+        function getPos(e) {
+          const rect = canvas.getBoundingClientRect();
+          const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+          const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+          return { x: clientX - rect.left, y: clientY - rect.top };
+        }
+
+        function gratta(e) {
+          if (!isDrawing || rivelato) return;
+          e.preventDefault();
+          const pos = getPos(e);
+          ctx.globalCompositeOperation = 'destination-out';
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, 26, 0, Math.PI * 2);
+          ctx.fill();
+          controllaPercentuale();
+        }
+
+        function controllaPercentuale() {
+          const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+          let trasparenti = 0;
+          for (let i = 3; i < pixels.length; i += 32) {
+            if (pixels[i] === 0) trasparenti++;
+          }
+          const perc = trasparenti / (pixels.length / 32);
+          if (perc > 0.55 && !rivelato) {
+            rivelato = true;
+            canvas.style.opacity = '0';
+            setTimeout(() => canvas.remove(), 600);
+            document.getElementById('badge-label').innerText = "Sbloccato";
+            document.getElementById('badge-label').style.color = "var(--success)";
+            document.getElementById('caption-box').style.display = 'block';
+          }
+        }
+
+        canvas.addEventListener('mousedown', () => isDrawing = true);
+        canvas.addEventListener('mouseup', () => isDrawing = false);
+        canvas.addEventListener('mousemove', gratta);
+        canvas.addEventListener('touchstart', (e) => { isDrawing = true; gratta(e); });
+        canvas.addEventListener('touchend', () => isDrawing = false);
+        canvas.addEventListener('touchmove', gratta);
+      };
+    }
+
+    // --- 4. LOGICA POLAROID DA SCUOTERE ---
+    let progressoPolaroid = 0;
+    let holdInterval = null;
+    let polaroidCompletata = false;
+
+    if (item.tipo === "polaroid") {
+      document.getElementById('view-polaroid').classList.remove('hidden');
+      document.getElementById('polaroid-img').src = item.foto;
+    }
+
+    function aggiornaSviluppo(incremento) {
+      if (polaroidCompletata) return;
+      progressoPolaroid = Math.min(100, progressoPolaroid + incremento);
+      const img = document.getElementById('polaroid-img');
+      const bar = document.getElementById('polaroid-progress');
+      
+      bar.style.width = progressoPolaroid + '%';
+      const ratio = progressoPolaroid / 100;
+      img.style.opacity = ratio;
+      img.style.filter = `brightness(${0.1 + 0.9 * ratio}) contrast(${1.4 - 0.4 * ratio}) blur(${8 - 8 * ratio}px)`;
+
+      if (progressoPolaroid >= 100) {
+        polaroidCompletata = true;
+        fermaHold();
+        document.getElementById('btn-sensore').classList.add('hidden');
+        document.getElementById('btn-hold').classList.add('hidden');
+        document.getElementById('badge-label').innerText = "Sviluppata";
+        document.getElementById('badge-label').style.color = "var(--success)";
+        document.getElementById('caption-box').style.display = 'block';
+        if (navigator.vibrate) navigator.vibrate([50, 50, 100]);
+      }
+    }
+
+    function iniziaHold() {
+      if (polaroidCompletata) return;
+      holdInterval = setInterval(() => aggiornaSviluppo(4), 80);
+    }
+    function fermaHold() {
+      clearInterval(holdInterval);
+    }
+
+    function attivaSensoreScuotimento() {
+      const btn = document.getElementById('btn-sensore');
+      if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+        DeviceMotionEvent.requestPermission().then(state => {
+          if (state === 'granted') {
+            avviaListenerMoto();
+            btn.innerText = "Ora scuoti il telefono!";
+          } else {
+            erroreFeedback("Permesso negato: usa il tasto sotto per sviluppare.");
+          }
+        }).catch(() => erroreFeedback("Usa il tasto sotto per sviluppare."));
+      } else {
+        avviaListenerMoto();
+        btn.innerText = "Ora scuoti il telefono!";
+      }
+    }
+
+    function avviaListenerMoto() {
+      window.addEventListener('devicemotion', (e) => {
+        const acc = e.accelerationIncludingGravity;
+        if (!acc) return;
+        const forza = Math.abs(acc.x) + Math.abs(acc.y) + Math.abs(acc.z);
+        if (forza > 26) {
+          aggiornaSviluppo(6);
+        }
+      });
+    }
+
+    // --- 5. LOGICA MAPPA ---
+    let mapInstance = null;
+    let userMarker = null;
+    let userLatLng = null;
+
+    if (item.tipo === "mappa") {
+      document.getElementById('view-mappa').classList.remove('hidden');
+      setTimeout(() => {
+        mapInstance = L.map('map').setView(item.centroMappa || [41.9, 12.5], item.zoomMappa || 6);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '© OpenStreetMap'
+        }).addTo(mapInstance);
+
+        mapInstance.on('click', (e) => {
+          userLatLng = e.latlng;
+          if (userMarker) mapInstance.removeLayer(userMarker);
+          userMarker = L.marker(userLatLng).addTo(mapInstance);
+          document.getElementById('feedback').innerText = "";
+        });
+      }, 100);
+    }
+
+    function verificaMappa() {
+      if (!userLatLng) {
+        erroreFeedback("Tocca prima un punto sulla mappa per piazzare il pin!");
+        return;
+      }
+      const distanza = mapInstance.distance(userLatLng, [item.lat, item.lon]);
+      if (distanza <= (item.raggioMetri || 500)) {
+        mostraRivelazioneStandard();
+      } else {
+        const distTesto = distanza > 1000 ? `${(distanza / 1000).toFixed(1)} km` : `${Math.round(distanza)} metri`;
+        erroreFeedback(`Acqua! Sei a ${distTesto} di distanza. Riprova!`);
       }
     }
   </script>
