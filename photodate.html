@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Sblocca il ricordo</title>
+  <style>
+    :root {
+      --bg: #0c0c0e;
+      --card: #16161a;
+      --border: #2a2a32;
+      --text: #f4f4f6;
+      --muted: #8e8e98;
+      --accent: #ffffff;
+      --accent-text: #0c0c0e;
+      --error: #ff5c5c;
+      --success: #4ade80;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 400px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 32px 24px;
+      text-align: center;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+      transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 99px;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+
+    p.subtitle {
+      font-size: 0.95rem;
+      color: var(--muted);
+      line-height: 1.4;
+      margin-bottom: 28px;
+    }
+
+    .selectors {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    select {
+      width: 100%;
+      appearance: none;
+      background-color: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      font-size: 16px;
+      font-weight: 500;
+      cursor: pointer;
+      outline: none;
+      transition: border-color 0.2s;
+      background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8e98' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      background-size: 16px;
+    }
+
+    select:focus {
+      border-color: var(--accent);
+    }
+
+    button {
+      width: 100%;
+      background-color: var(--accent);
+      color: var(--accent-text);
+      border: none;
+      border-radius: 14px;
+      padding: 16px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.2s ease;
+    }
+
+    button:active {
+      transform: scale(0.98);
+      opacity: 0.9;
+    }
+
+    #feedback {
+      margin-top: 14px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      min-height: 20px;
+      color: var(--error);
+      transition: opacity 0.2s;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      50% { transform: translateX(6px); }
+      75% { transform: translateX(-4px); }
+    }
+
+    .shake {
+      animation: shake 0.35s ease-in-out;
+    }
+
+    #photo-reveal {
+      display: none;
+      margin-top: 8px;
+      animation: fadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .photo-wrapper {
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+      background: var(--bg);
+    }
+
+    .photo-wrapper img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .caption {
+      font-size: 0.95rem;
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .caption span {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--success);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container" id="card">
+    <div id="lock-screen">
+      <div class="badge" id="badge-label">Archivio Bloccato</div>
+      <h1>Quando è successo?</h1>
+      <p class="subtitle" id="indizio-testo">Seleziona il mese e l'anno esatti in cui è stata scattata questa foto per sbloccarla.</p>
+
+      <div class="selectors">
+        <select id="mese" aria-label="Seleziona mese">
+          <option value="gennaio">Gennaio</option>
+          <option value="febbraio">Febbraio</option>
+          <option value="marzo">Marzo</option>
+          <option value="aprile">Aprile</option>
+          <option value="maggio">Maggio</option>
+          <option value="giugno">Giugno</option>
+          <option value="luglio">Luglio</option>
+          <option value="agosto">Agosto</option>
+          <option value="settembre">Settembre</option>
+          <option value="ottobre">Ottobre</option>
+          <option value="novembre">Novembre</option>
+          <option value="dicembre">Dicembre</option>
+        </select>
+
+        <select id="anno" aria-label="Seleziona anno">
+          <option value="2022">2022</option>
+          <option value="2023">2023</option>
+          <option value="2024">2024</option>
+          <option value="2025">2025</option>
+          <option value="2026" selected>2026</option>
+        </select>
+      </div>
+
+      <button onclick="controllaData()">Conferma</button>
+      <div id="feedback"></div>
+    </div>
+
+    <div id="photo-reveal">
+      <div class="photo-wrapper">
+        <img id="foto-target" src="" alt="Ricordo sbloccato">
+      </div>
+      <div class="caption">
+        <span>Ricordo Sbloccato</span>
+        <p id="didascalia-testo"></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // ARCHIVIO DEI RICORDI: Aggiungi qui tutti i blocchi che vuoi ("1", "2", ecc.)
+    // =========================================================================
+    const ARCHIVIO = {
+      "1": {
+        mese: "agosto",
+        anno: "2026",
+        foto: "foto1.jpg",
+        indizio: "Un indizio opzionale per aiutarti: eravamo al mare...",
+        didascalia: "Esatto! Una delle giornate migliori dell'estate."
+      },
+      "2": {
+        mese: "ottobre",
+        anno: "2026",
+        foto: "foto2.jpg",
+        indizio: "Seleziona il mese e l'anno esatti in cui è stata scattata questa foto.",
+        didascalia: "Memoria di ferro! Qui stavamo morendo dal ridere."
+      },
+      "3": {
+        mese: "maggio",
+        anno: "2025",
+        foto: "foto3.jpg",
+        indizio: "Indizio: prima volta in quel posto.",
+        didascalia: "Preso! E chi se lo scorda."
+      }
+    };
+
+    // Legge il parametro "?g=..." dall'URL (default "1" se non specificato)
+    const params = new URLSearchParams(window.location.search);
+    const idRicordo = params.get('g') || "1";
+    const ricordoCorrente = ARCHIVIO[idRicordo] || ARCHIVIO["1"];
+
+    // Imposta l'indizio personalizzato nella schermata di blocco
+    if (ricordoCorrente.indizio) {
+      document.getElementById('indizio-testo').innerText = ricordoCorrente.indizio;
+    }
+
+    function controllaData() {
+      const meseScelto = document.getElementById('mese').value;
+      const annoScelto = document.getElementById('anno').value;
+      const feedback = document.getElementById('feedback');
+      const card = document.getElementById('card');
+
+      if (meseScelto === ricordoCorrente.mese && annoScelto === ricordoCorrente.anno) {
+        // Carica la foto solo nel momento esatto in cui la data viene indovinata
+        document.getElementById('foto-target').src = ricordoCorrente.foto;
+        document.getElementById('didascalia-testo').innerText = ricordoCorrente.didascalia;
+        
+        document.getElementById('lock-screen').style.display = 'none';
+        document.getElementById('photo-reveal').style.display = 'block';
+      } else {
+        feedback.innerText = "Data sbagliata. Riprova!";
+        card.classList.remove('shake');
+        void card.offsetWidth;
+        card.classList.add('shake');
+        
+        if (navigator.vibrate) navigator.vibrate(50);
+      }
+    }
+  </script>
+
+</body>
+</html>
