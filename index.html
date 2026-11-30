@@ -168,11 +168,12 @@
     .scratch-container {
       position: relative;
       width: 100%;
+      min-height: 220px;
       border-radius: 16px;
       overflow: hidden;
       border: 1px solid var(--border);
       background: var(--bg);
-      touch-action: none; /* Impedisce lo scroll della pagina mentre gratti */
+      touch-action: none;
       user-select: none;
     }
 
@@ -346,7 +347,7 @@
       <button class="primary-btn" onclick="verificaMappa()">Conferma posizione</button>
     </div>
 
-    <!-- FEEDBACK ERRORE / DISTANZA -->
+    <!-- FEEDBACK ERRORE / CARICAMENTO / DISTANZA -->
     <div id="feedback"></div>
 
     <!-- FOTO SBLOCCATA (Per Data, Password e Mappa) -->
@@ -366,7 +367,7 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
     // =========================================================================
-    // CONFIGURAZIONE DEI GIORNI: Modifica e aggiungi qui tutti i tuoi link (?g=1, ?g=2...)
+    // CONFIGURAZIONE DEI GIORNI: Modifica e aggiungi qui tutti i tuoi link (?g=2, ?g=4...)
     // =========================================================================
     const ARCHIVIO = {
       // ESEMPIO 1: PAROLA CHIAVE
@@ -391,33 +392,33 @@
         didascalia: "Sii gita super romantica e dormita in treno memorabile"
       },
 
+      // ESEMPIO 4: POLAROID DA SCUOTERE
+      "6": {
+        tipo: "polaroid",
+        foto: "foto6.jpg",
+        titolo: "Sviluppa la Polaroid",
+        indizio: "La pellicola è ancora nera: scuoti il telefono per farla emergere.",
+        didascalia: "Come siamo belli!"
+      },
+
       // ESEMPIO 3: SCRATCH (GRATTA E VINCI)
-      "5": {
+      "7": {
         tipo: "scratch",
-        foto: "foto3.jpg",
+        foto: "foto7.jpg",
         titolo: "Gratta lo schermo",
         indizio: "Passa il dito sulla patina argentata per scoprire la foto di oggi.",
         didascalia: "Sorpresa! Ecco uno dei miei scatti preferiti."
       },
 
-      // ESEMPIO 4: POLAROID DA SCUOTERE
-      "6": {
-        tipo: "polaroid",
-        foto: "foto4.jpg",
-        titolo: "Sviluppa la Polaroid",
-        indizio: "La pellicola è ancora nera: scuoti il telefono (o tieni premuto il tasto sotto) per farla emergere.",
-        didascalia: "Sviluppo completato! Guarda che faccia avevi."
-      },
-
       // ESEMPIO 5: MAPPA INTERATTIVA
-      "7": {
+      "8": {
         tipo: "mappa",
         lat: 40.5839,       // Latitudine esatta (es. Monte San Costanzo)
         lon: 14.3375,       // Longitudine esatta
         raggioMetri: 600,   // Tolleranza in metri (600m)
         centroMappa: [40.62, 14.38], // Punto iniziale dove si apre la mappa
         zoomMappa: 11,      // Livello di zoom iniziale
-        foto: "foto5.jpg",
+        foto: "foto8.jpg",
         titolo: "Dove eravamo?",
         indizio: "Tocca sulla mappa il punto esatto in cui abbiamo scattato questa foto.",
         didascalia: "Preso al volo! Era proprio lì."
@@ -425,11 +426,12 @@
     };
 
     // =========================================================================
-    // MOTORE DELL'APPLICAZIONE (Non serve modificare nulla da qui in poi)
+    // MOTORE DELL'APPLICAZIONE
     // =========================================================================
     const params = new URLSearchParams(window.location.search);
-    const idRicordo = params.get('g') || "1";
-    const item = ARCHIVIO[idRicordo] || ARCHIVIO["1"];
+    const primoIdDisponibile = Object.keys(ARCHIVIO)[0];
+    const idRicordo = params.get('g') || primoIdDisponibile;
+    const item = ARCHIVIO[idRicordo] || ARCHIVIO[primoIdDisponibile];
 
     // Popola i giorni da 1 a 31
     const selectGiorno = document.getElementById('giorno');
@@ -445,7 +447,7 @@
     document.getElementById('indizio-testo').innerText = item.indizio || "";
     document.getElementById('didascalia-testo').innerText = item.didascalia || "";
 
-    // Pre-caricamento silenzioso immagine
+    // Pre-caricamento silenzioso immediato
     const imgPreload = new Image();
     imgPreload.src = item.foto;
 
@@ -461,14 +463,31 @@
     }
 
     function mostraRivelazioneStandard() {
-      document.getElementById('feedback').innerText = "";
-      document.getElementById('badge-label').innerText = "Sbloccato";
-      document.getElementById('badge-label').style.color = "var(--success)";
-      document.getElementById('badge-label').style.borderColor = "var(--success)";
-      document.getElementById('view-' + item.tipo).classList.add('hidden');
-      document.getElementById('standard-img').src = item.foto;
-      document.getElementById('standard-reveal').classList.remove('hidden');
-      document.getElementById('caption-box').style.display = 'block';
+      const fb = document.getElementById('feedback');
+      const standardImg = document.getElementById('standard-img');
+
+      const apriSchermata = () => {
+        fb.innerText = "";
+        document.getElementById('badge-label').innerText = "Sbloccato";
+        document.getElementById('badge-label').style.color = "var(--success)";
+        document.getElementById('badge-label').style.borderColor = "var(--success)";
+        document.getElementById('view-' + item.tipo).classList.add('hidden');
+        standardImg.src = item.foto;
+        document.getElementById('standard-reveal').classList.remove('hidden');
+        document.getElementById('caption-box').style.display = 'block';
+      };
+
+      // Se l'immagine è già in cache, apre all'istante; altrimenti attende il download con messaggio
+      if (imgPreload.complete && imgPreload.naturalWidth > 0) {
+        apriSchermata();
+      } else {
+        fb.style.color = "var(--muted)";
+        fb.innerText = "Caricamento della foto in corso...";
+        imgPreload.onload = apriSchermata;
+        imgPreload.onerror = () => {
+          erroreFeedback("Errore nel caricamento della foto. Ricarica la pagina.");
+        };
+      }
     }
 
     // --- 1. LOGICA DATA ---
@@ -505,13 +524,17 @@
       const img = document.getElementById('scratch-img');
       const canvas = document.getElementById('scratch-canvas');
       const ctx = canvas.getContext('2d');
+      const fb = document.getElementById('feedback');
+
+      fb.style.color = "var(--muted)";
+      fb.innerText = "Caricamento della foto in corso...";
       img.src = item.foto;
 
       img.onload = () => {
+        fb.innerText = "";
         canvas.width = img.offsetWidth;
         canvas.height = img.offsetHeight;
 
-        // Disegna la patina argentata metallizzata
         const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
         grad.addColorStop(0, '#9ca3af');
         grad.addColorStop(0.5, '#d1d5db');
@@ -519,7 +542,6 @@
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        // Testo invito sulla patina
         ctx.fillStyle = '#1f2937';
         ctx.font = 'bold 18px sans-serif';
         ctx.textAlign = 'center';
@@ -559,6 +581,7 @@
             setTimeout(() => canvas.remove(), 600);
             document.getElementById('badge-label').innerText = "Sbloccato";
             document.getElementById('badge-label').style.color = "var(--success)";
+            document.getElementById('badge-label').style.borderColor = "var(--success)";
             document.getElementById('caption-box').style.display = 'block';
           }
         }
@@ -600,6 +623,7 @@
         document.getElementById('btn-hold').classList.add('hidden');
         document.getElementById('badge-label').innerText = "Sviluppata";
         document.getElementById('badge-label').style.color = "var(--success)";
+        document.getElementById('badge-label').style.borderColor = "var(--success)";
         document.getElementById('caption-box').style.display = 'block';
         if (navigator.vibrate) navigator.vibrate([50, 50, 100]);
       }
